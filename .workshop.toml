@@ -7,7 +7,7 @@
 # so they share one dist-newstyle, which the slot keeps between runs.
 keep = ["dist-newstyle"]
 
-# Links, the decision index, invariants, spec version, licences: under a second.
+# Links, decision records, invariants, spec version, licences: under a second.
 [suites.structure]
 run = 'python3 scripts/check.py "$@"'
 timeout_seconds = 60

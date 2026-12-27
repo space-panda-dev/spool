@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^```.*?^```", re.S | re.M)
+RECORD = re.compile(r"\d{4}-.+\.md")
 INV_REF = re.compile(r"\bINV-(\d+)\b")
 
 errors = []
@@ -61,11 +62,14 @@ def link_targets(md):
 
 
 def check_orphans():
+    """Decision records are found by their folder, which docs/decisions/README.md describes."""
     linked = set()
     for md in markdown_files():
         linked.update(t for t in link_targets(md) if t != md.resolve())
     for md in markdown_files():
         rel = md.relative_to(ROOT)
+        if md.parent == ROOT / "docs/decisions" and RECORD.fullmatch(md.name):
+            continue
         if str(rel) not in ENTRY_POINTS and md.resolve() not in linked:
             fail(f"{rel}: nothing links to it; link it from where a reader would look, or delete it")
 
@@ -81,13 +85,21 @@ def check_spec_version():
 
 def check_decisions():
     ddir = ROOT / "docs/decisions"
-    files = {p.name for p in ddir.glob("[0-9][0-9][0-9][0-9]-*.md")}
-    indexed = set(re.findall(r"\((\d{4}-[^)]+\.md)\)", (ddir / "README.md").read_text()))
-    for name in sorted(files - indexed):
-        fail(f"docs/decisions/{name}: not listed in docs/decisions/README.md")
-    for name in sorted(files):
-        if not re.search(r"^Status:", (ddir / name).read_text(), re.M):
-            fail(f"docs/decisions/{name}: no 'Status:' line")
+    numbered = {}
+    for path in sorted(p for p in ddir.glob("*.md") if p.name != "README.md"):
+        rel = path.relative_to(ROOT)
+        if not RECORD.fullmatch(path.name):
+            fail(f"{rel}: a decision record is named NNNN-short-title.md")
+            continue
+        number = path.name[:4]
+        if number in numbered:
+            fail(f"{rel}: number {number} is taken by {numbered[number]}; take the next free one")
+        numbered.setdefault(number, path.name)
+        text = path.read_text()
+        if not re.match(rf"# {number}\. \S", text):
+            fail(f"{rel}: the first line is not '# {number}. Title'")
+        if not re.search(r"^Status:", text, re.M):
+            fail(f"{rel}: no 'Status:' line")
 
 
 def check_invariants_cite_decisions():
