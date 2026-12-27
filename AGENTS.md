@@ -32,7 +32,8 @@ while working, `--tier 300` before a merge. Cabal suites run on the laptop;
 built from this tree, and refuses one found on `PATH`.
 
 `make check` validates the repository's structure: links resolve, every
-document is linked from somewhere, every decision record is indexed, cited
+document but a decision record is linked from somewhere, every decision
+record has a number of its own, a matching title and a status, cited
 invariants exist and cite a decision, the protocol's version matches
 `spec/VERSION`, and every file has a licence in `REUSE.toml`.
 
