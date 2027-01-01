@@ -276,24 +276,28 @@ endWithdrawnLease paths leaseIdent = do
   removeSidecars paths leaseIdent
 
 -- | Finish interrupted attachment deletion and remove spool-owned copies for
--- tasks which no longer have a pending or leased state.
+-- tasks which no longer have a pending or leased state. The tasks are read
+-- only when the store holds something they might own: this runs before every
+-- command, and reading them costs one file for each.
 recoverAttachmentState :: Paths -> IO ()
 recoverAttachmentState paths = do
   cleanupNames <- listDirectory (attachmentCleanupDir paths)
   mapM_ (syncedRemoveDirectory . (attachmentCleanupDir paths </>)) cleanupNames
-  pending <- jsonFiles (pendingDir paths) >>= mapM (fmap taskId . readTaskFile)
-  leased <- jsonFiles (leasedDir paths) >>= mapM (fmap taskId . readTaskFile)
-  let active = pending <> leased
   names <- listDirectory (attachmentsDir paths)
-  forM_ names $ \name ->
-    if SA.isStagingLeftover name
-      then syncedRemoveDirectory (attachmentsDir paths </> name)
-      else case T.stripPrefix "task-" (T.pack name) of
-        Just owner -> do
-          ident <- orThrow corrupt (mkTaskId owner)
-          when (ident `notElem` active) (tombstoneAndDelete paths ident)
-        Nothing -> throwIO (corrupt
-          ("unexpected entry in attachment store: " <> name))
+  unless (null names) $ do
+    pending <- jsonFiles (pendingDir paths) >>= mapM (fmap taskId . readTaskFile)
+    leased <- jsonFiles (leasedDir paths) >>= mapM (fmap taskId . readTaskFile)
+    mapM_ (settle (pending <> leased)) names
+  where
+    settle active name
+      | SA.isStagingLeftover name =
+          syncedRemoveDirectory (attachmentsDir paths </> name)
+      | otherwise = case T.stripPrefix "task-" (T.pack name) of
+          Just owner -> do
+            ident <- orThrow corrupt (mkTaskId owner)
+            when (ident `notElem` active) (tombstoneAndDelete paths ident)
+          Nothing -> throwIO (corrupt
+            ("unexpected entry in attachment store: " <> name))
 
 tombstoneAndDelete :: Paths -> TaskId -> IO ()
 tombstoneAndDelete paths ident = do
