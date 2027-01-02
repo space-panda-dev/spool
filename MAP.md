@@ -27,9 +27,9 @@ decided is in [docs/open-questions.md](docs/open-questions.md).
 <!-- wf:gen anchors src/Spool.hs#run src/Spool/Cli.hs#parseCommand src/Spool/Store.hs#putTasks src/Spool/Store.hs#leaseTasks src/Spool/Store.hs#ackTasks src/Spool/Store.hs#recover src/Spool/Grants.hs#runRemote src/Spool/Worker/Run.hs#runWork src/Spool/Worker/Outputs.hs#judgeOutputs -->
 - `src/Spool.hs#run`: line 77
 - `src/Spool/Cli.hs#parseCommand`: line 72
-- `src/Spool/Store.hs#putTasks`: line 307
-- `src/Spool/Store.hs#leaseTasks`: line 482
-- `src/Spool/Store.hs#ackTasks`: line 582
+- `src/Spool/Store.hs#putTasks`: line 311
+- `src/Spool/Store.hs#leaseTasks`: line 486
+- `src/Spool/Store.hs#ackTasks`: line 586
 - `src/Spool/Store.hs#recover`: line 228
 - `src/Spool/Grants.hs#runRemote`: line 264
 - `src/Spool/Worker/Run.hs#runWork`: line 191

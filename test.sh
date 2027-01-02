@@ -867,6 +867,16 @@ set -e
 # Corrupt durable state has its own loud exit, rather than looking like an
 # empty queue (exit 1) or a malformed caller input (exit 2).
 test "$corrupt_exit" -eq 70; check
+# A command that reads no task does not fail for one it never needed. While
+# the attachment store holds anything, recovery must know every task before
+# it deletes: it refuses, and what it might have deleted stays.
+spoolc status --json | jq -e '.pending == 1' >/dev/null; check
+mkdir "$work/corrupt/attachments/task-unknown"
+expect_exit 70 spoolc status
+test -d "$work/corrupt/attachments/task-unknown"; check
+rm "$work/corrupt/pending/corrupt.json"
+spoolc status >/dev/null; check
+test ! -e "$work/corrupt/attachments/task-unknown"; check
 
 # Record validators consume records made by the real writers, then prove that
 # removing a required field is detected when the public reader reaches it.

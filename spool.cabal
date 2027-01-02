@@ -78,7 +78,9 @@ executable spool
   hs-source-dirs:   app
   main-is:          Main.hs
   build-depends:    spool
-  ghc-options:      -threaded
+  -- -V0 leaves the runtime's clock off. On macOS, having it was half the
+  -- time of a short command. Timeouts and delays do not use it.
+  ghc-options:      -threaded -with-rtsopts=-V0
 
 test-suite spool-test
   import:           shared
